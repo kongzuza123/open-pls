@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Birthday 🎉</title>
+  <style>
+    :root{
+      --bg1:#ffdee9;
+      --bg2:#b5fffc;
+      --card-bg: rgba(255,255,255,0.6);
+      --text:#222;
+    }
+    *{box-sizing:border-box}
+    html,body{
+      height:100%;
+      margin:0;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      font-family: "Prompt", system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Thai, Arial, sans-serif;
+      color:var(--text);
+      overflow:hidden;
+    }
+    .wrap{
+      position:relative;
+      width:100%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+    }
+    .card{
+      width:min(720px, 92vw);
+      height:min(76vh, 760px);
+      background:var(--card-bg);
+      backdrop-filter: blur(8px);
+      border-radius:24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+      padding:20px 16px;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,0.5);
+    }
+    .title{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      font-weight:700;
+      font-size: clamp(20px, 3.6vw, 28px);
+      margin:0 6px 10px;
+    }
+    .subtitle{
+      margin:0 6px 14px;
+      opacity:.8;
+      font-size:clamp(13px,2.5vw,16px);
+    }
+    .feed{
+      flex:1;
+      overflow:auto;
+      padding:8px 6px 12px;
+      scroll-behavior:smooth;
+    }
+    .msg{
+      background: white;
+      display:inline-block;
+      margin:8px 6px;
+      padding:10px 14px;
+      border-radius:16px 16px 16px 6px;
+      font-size:clamp(15px,2.8vw,18px);
+      line-height:1.35;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+      opacity:0;
+      transform: translateY(10px) scale(.98);
+      animation: pop .45s ease forwards;
+      will-change: transform, opacity;
+    }
+    .msg.me{
+      background: #ffeef7;
+      border-radius:16px 16px 6px 16px;
+    }
+    @keyframes pop{
+      to{opacity:1; transform: translateY(0) scale(1)}
+    }
+    .controls{
+      display:flex;
+      gap:8px;
+      padding:10px 6px 0;
+    }
+    button{
+      flex:1;
+      border:none;
+      border-radius:14px;
+      padding:12px 14px;
+      font-weight:600;
+      font-size:16px;
+      cursor:pointer;
+      background:#111;
+      color:#fff;
+      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    }
+    button.secondary{
+      background: rgba(0,0,0,.6);
+    }
+    /* Confetti */
+    .confetti{
+      position:absolute;
+      left:0; top:0; right:0; bottom:0;
+      pointer-events:none;
+      overflow:hidden;
+    }
+    .c{
+      position:absolute;
+      width:10px; height:16px;
+      opacity:.9;
+      transform: rotate(0deg);
+      will-change: transform, top, left;
+      animation: fall linear forwards;
+    }
+    @keyframes fall{
+      0%{ transform:rotate(0deg); }
+      100%{ transform: translateY(110vh) rotate(360deg); }
+    }
+    .footer{
+      text-align:center;
+      font-size:12px;
+      opacity:.7;
+      margin-top:6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="confetti" id="confetti"></div>
+    <div class="card">
+      <h1 class="title">🎂 Happy Birthday na kub!</h1>
+      <p class="subtitle">สแกนแล้วข้อความจะเด้งรัวๆ อวยพรวันเกิดให้เธอ 💖</p>
+      <div class="feed" id="feed" aria-live="polite"></div>
+      <div class="controls">
+        <button id="replay">เล่นอีกครั้ง</button>
+        <button class="secondary" id="slow">โหมดชิล</button>
+      </div>
+      <div class="footer">ทำด้วยรัก — ขอให้ทุกอย่างเป็นไปได้ด้วยดีในแบบที่เธอหวัง 🌈</div>
+    </div>
+  </div>
+
+  <script>
+    // --- Messages ---
+    const baseMessages = [
+      "🎉 Happy Birthday na kub!",
+      "โตขึ้นอีกปีแล้ว!",
+      "ขอให้เธอมีความสุขมากๆ ❤️",
+      "ไม่เจ็บไม่ป่วย แข็งแรงสุดๆ ✨",
+      "อยู่กับเค้านานๆ นะ 💕",
+      "ขอให้ทุกอย่างเป็นไปด้วยดี",
+      "ในแบบที่เธอหวัง 🌈",
+      "วันนี้ทั้งวันเป็นของเธอเลย 🎈",
+      "โชคดีแบบยาวๆ ทั้งปี 🍀",
+      "สมหวังทุกเรื่องที่ตั้งใจ 🌟"
+    ];
+
+    // --- Generate a long stream by repeating + shuffling ---
+    function makeStream(times=6){
+      const out = [];
+      for(let t=0;t<times;t++){
+        const copy = [...baseMessages];
+        // shuffle
+        for(let i=copy.length-1;i>0;i--){
+          const j = Math.floor(Math.random()*(i+1));
+          [copy[i],copy[j]]=[copy[j],copy[i]];
+        }
+        out.push(...copy);
+      }
+      return out;
+    }
+
+    const feed = document.getElementById("feed");
+    const replayBtn = document.getElementById("replay");
+    const slowBtn = document.getElementById("slow");
+    let speed = 260; // ms between messages
+    let playing = false;
+    let timer = null;
+
+    function addMsg(text, me=false){
+      const b = document.createElement("div");
+      b.className = "msg" + (me ? " me" : "");
+      b.textContent = text;
+      feed.appendChild(b);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function clearFeed(){
+      feed.innerHTML = "";
+    }
+
+    function play(stream){
+      playing = true;
+      let i = 0;
+      const loop = () => {
+        if(i >= stream.length){
+          playing = false;
+          return;
+        }
+        const me = i % 2 === 1; // alternate bubble sides/colors
+        addMsg(stream[i], me);
+        i++;
+        timer = setTimeout(loop, speed);
+      };
+      loop();
+    }
+
+    function start(){
+      clearTimeout(timer);
+      clearFeed();
+      play(makeStream(6)); // 60 ข้อความ+
+      burstConfetti(140);
+      setTimeout(()=>burstConfetti(100), 1200);
+    }
+
+    replayBtn.addEventListener("click", start);
+    slowBtn.addEventListener("click", ()=>{
+      speed = (speed === 260) ? 800 : 260;
+      slowBtn.textContent = (speed === 260) ? "โหมดชิล" : "โหมดเร็ว";
+    });
+
+    // Auto-start
+    start();
+
+    // --- Confetti ---
+    const confettiBox = document.getElementById("confetti");
+
+    function random(min,max){ return Math.random()*(max-min)+min; }
+
+    function piece(){
+      const d = document.createElement("div");
+      d.className = "c";
+      d.style.left = random(0, 100) + "vw";
+      d.style.top = "-20px";
+      d.style.background = `hsl(${Math.floor(random(0,360))}, 90%, ${Math.floor(random(45,65))}%)`;
+      d.style.animationDuration = random(2.5, 5.5) + "s";
+      d.style.animationDelay = random(0, 0.8) + "s";
+      d.style.transform = "rotate(" + Math.floor(random(0,360)) + "deg)";
+      return d;
+    }
+
+    function burstConfetti(n=120){
+      for(let i=0;i<n;i++){
+        const p = piece();
+        confettiBox.appendChild(p);
+        // cleanup
+        setTimeout(()=> p.remove(), 7000);
+      }
+    }
+  </script>
+</body>
+</html>
